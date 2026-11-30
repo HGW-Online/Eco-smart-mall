@@ -17,6 +17,8 @@ button { background: #007d70; color: #fff; border: 0; cursor: pointer; }
 button.secondary { background: #274456; }
 button:disabled { opacity: .5; cursor: default; }
 .row { display: flex; gap: 8px; }
+.links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+li bdi { min-width: 0; overflow-wrap: anywhere; }
 a { color: #75e5c9; }
 ul { list-style: none; padding: 0; margin: 0; }
 li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #274456; }

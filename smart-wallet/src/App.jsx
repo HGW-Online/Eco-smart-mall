@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { usePrivy, useWallets, useImportWallet, toViemAccount } from '@privy-io/react-auth';
+import { usePrivy, useWallets, useImportWallet, useLinkAccount, toViemAccount } from '@privy-io/react-auth';
 import { createSmartWalletClient, alchemyWalletTransport } from '@alchemy/wallet-apis';
 import { baseSepolia } from 'viem/chains';
 import { checkTransfer, fromWei } from './logic.js';
@@ -41,11 +41,62 @@ export default function App({ config }) {
               ? <Wallet key={wallet.address} wallet={wallet} config={config}
                   onExport={() => exportWallet({ address: wallet.address })} />
               : <p>جارٍ تجهيز المحفظة…</p>}
+            <LinkedAccounts />
             <ImportKey onImported={setSelected} />
             <button className="secondary" onClick={() => logout()}>تسجيل الخروج</button>
           </>
         )}
     </main>
+  );
+}
+
+// ربط عدة طرق دخول ومحافظ بحساب Privy واحد. البيانات تظهر لصاحب الحساب بعد دخوله.
+const LINKS = [
+  ['email', 'البريد', 'linkEmail'], ['phone', 'الجوال', 'linkPhone'], ['wallet', 'محفظة خارجية', 'linkWallet'],
+  ['google_oauth', 'Google', 'linkGoogle'], ['apple_oauth', 'Apple', 'linkApple'], ['twitter_oauth', 'X', 'linkTwitter'],
+  ['github_oauth', 'GitHub', 'linkGithub'], ['discord_oauth', 'Discord', 'linkDiscord'], ['linkedin_oauth', 'LinkedIn', 'linkLinkedIn'],
+  ['spotify_oauth', 'Spotify', 'linkSpotify'], ['instagram_oauth', 'Instagram', 'linkInstagram'], ['tiktok_oauth', 'TikTok', 'linkTiktok'],
+  ['farcaster', 'Farcaster', 'linkFarcaster'], ['telegram', 'Telegram', 'linkTelegram'],
+];
+
+function LinkedAccounts() {
+  const { user } = usePrivy();
+  const [note, setNote] = useState('');
+  const methods = useLinkAccount({
+    onSuccess: () => setNote('تم الربط'),
+    onError: () => setNote('لم يكتمل الربط. قد تكون الطريقة غير مفعلة في Privy، أو الحساب مرتبطاً بمستخدم آخر، أو أُغلقت النافذة.'),
+  });
+  // المحافظ التي أنشأها Privy أو استوردها تظهر أعلى الصفحة، فلا نكررها هنا.
+  const linked = (user?.linkedAccounts ?? []).filter(
+    (a) => !(a.type === 'wallet' && a.walletClientType?.startsWith('privy')),
+  );
+  const label = (type) => LINKS.find(([t]) => t === type)?.[1] ?? type;
+  const identifier = (a) => a.address ?? a.number ?? a.phoneNumber ?? a.email ?? a.username ?? a.displayName ?? '';
+
+  return (
+    <section>
+      <h2>حساباتي ومحافظي المرتبطة</h2>
+      <p className="hint">اربط بريدك وجوالك وحساباتك ومحافظك بحساب واحد. ربط محفظة خارجية قد يطلب توقيع رسالة لإثبات ملكيتها. لا تُدخل هنا أي كلمات سرية أو مفتاحاً خاصاً.</p>
+      {linked.length === 0 ? <p>لا توجد حسابات مرتبطة بعد.</p> : (
+        <ul>
+          {linked.map((a) => (
+            <li key={`${a.type}-${identifier(a)}`}>
+              <span>{label(a.type)}</span>
+              <bdi dir="ltr">{a.type === 'wallet' ? short(a.address) : identifier(a)}</bdi>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="links">
+        {LINKS.map(([type, name, method]) => (
+          // يمكن ربط أكثر من محفظة، أما باقي الأنواع فواحد من كل نوع.
+          (type === 'wallet' || !linked.some((a) => a.type === type)) && (
+            <button key={type} className="secondary" onClick={() => { setNote(''); methods[method](); }}>ربط {name}</button>
+          )
+        ))}
+      </div>
+      <p role="status">{note}</p>
+    </section>
   );
 }
 
