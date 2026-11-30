@@ -12,6 +12,14 @@ for path in '' smart-wallet/ smart-wallet/manifest.webmanifest smart-wallet/appl
   [ "$code" = 200 ] || fail=1
 done
 
+for path in '' hgw/ universal-wallet.html; do
+  if curl -s "$site$path" | grep -q 'Eco-smart-mall/smart-wallet/'; then
+    echo "::notice title=link::wallet link found on /$path"
+  else
+    echo "::error title=link::wallet link missing on /$path"; fail=1
+  fi
+done
+
 answer=$(curl -s "https://base-sepolia.g.alchemy.com/v2/$VITE_ALCHEMY_API_KEY" \
   -H 'Content-Type: application/json' -H 'Origin: https://hgw-online.github.io' \
   -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}')
