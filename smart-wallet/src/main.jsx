@@ -27,6 +27,11 @@ if (!config.appId || !config.apiKey || !config.policyId) {
         ],
         defaultChain: baseSepolia,
         supportedChains: [baseSepolia],
+        // Zerion أولاً، و wallet_connect يعرض بقية محافظ WalletConnect. محافظ Solana غير مفعلة في Privy.
+        appearance: {
+          walletChainType: 'ethereum-only',
+          walletList: ['zerion', 'metamask', 'coinbase_wallet', 'rainbow', 'detected_ethereum_wallets', 'wallet_connect'],
+        },
         embeddedWallets: { ethereum: { createOnLogin: 'all-users' }, showWalletUIs: false },
       }}
     >
