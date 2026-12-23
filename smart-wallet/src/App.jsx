@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { usePrivy, useWallets, useImportWallet, useLinkAccount, toViemAccount } from '@privy-io/react-auth';
+import { usePrivy, useWallets, useImportWallet, useLinkAccount, useLogin, toViemAccount } from '@privy-io/react-auth';
 import { createSmartWalletClient, alchemyWalletTransport } from '@alchemy/wallet-apis';
 import { baseSepolia } from 'viem/chains';
 import { checkTransfer, fromWei } from './logic.js';
@@ -9,7 +9,13 @@ const EXPLORER = 'https://sepolia.basescan.org';
 const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '—');
 
 export default function App({ config }) {
-  const { ready, authenticated, login, logout, exportWallet } = usePrivy();
+  const { ready, authenticated, logout, exportWallet } = usePrivy();
+  const [loginError, setLoginError] = useState('');
+  // نعرض رمز الخطأ من Privy (ليس سراً) حتى يمكن تشخيص أي فشل في الدخول.
+  const { login } = useLogin({
+    onComplete: () => setLoginError(''),
+    onError: (code) => setLoginError(String(code)),
+  });
   const { wallets } = useWallets();
   const [selected, setSelected] = useState('');
   // محافظ Privy فقط (المنشأة والمستوردة)، وليس المحافظ الخارجية المتصلة بالمتصفح.
@@ -26,7 +32,11 @@ export default function App({ config }) {
         : !authenticated ? (
           <section>
             <p>ادخل بالبريد أو الجوال أو محفظة خارجية أو أحد حساباتك الاجتماعية. تُنشأ محفظتك عند أول دخول.</p>
-            <button onClick={() => login()}>تسجيل الدخول</button>
+            <button onClick={() => { setLoginError(''); login(); }}>تسجيل الدخول</button>
+            {loginError && (
+              <p role="alert">تعذر الدخول. رمز الخطأ: <bdi dir="ltr">{loginError}</bdi>. صوّر هذه الرسالة وأرسلها.</p>
+            )}
+            <p className="hint">إن لم تفتح النافذة أو بقيت الصفحة معلقة، افتح الرابط في Safari مباشرة وبنافذة خاصة.</p>
           </section>
         ) : (
           <>
