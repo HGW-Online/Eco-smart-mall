@@ -23,7 +23,7 @@ if (!config.appId || !config.apiKey || !config.policyId) {
         // كل طريقة هنا يجب تفعيلها أيضاً في لوحة Privy.
         loginMethods: [
           'email', 'sms', 'wallet', 'google', 'apple', 'twitter', 'github', 'discord',
-          'linkedin', 'spotify', 'instagram', 'tiktok', 'farcaster', 'telegram',
+          'linkedin', 'spotify', 'instagram', 'tiktok', 'line', 'farcaster', 'telegram',
         ],
         defaultChain: baseSepolia,
         supportedChains: [baseSepolia],

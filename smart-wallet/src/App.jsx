@@ -121,7 +121,7 @@ const LINKS = [
   ['email', 'البريد', 'linkEmail'], ['phone', 'الجوال', 'linkPhone'], ['wallet', 'محفظة خارجية', 'linkWallet'],
   ['google_oauth', 'Google', 'linkGoogle'], ['apple_oauth', 'Apple', 'linkApple'], ['twitter_oauth', 'X', 'linkTwitter'],
   ['github_oauth', 'GitHub', 'linkGithub'], ['discord_oauth', 'Discord', 'linkDiscord'], ['linkedin_oauth', 'LinkedIn', 'linkLinkedIn'],
-  ['spotify_oauth', 'Spotify', 'linkSpotify'], ['instagram_oauth', 'Instagram', 'linkInstagram'], ['tiktok_oauth', 'TikTok', 'linkTiktok'],
+  ['spotify_oauth', 'Spotify', 'linkSpotify'], ['instagram_oauth', 'Instagram', 'linkInstagram'], ['tiktok_oauth', 'TikTok', 'linkTiktok'], ['line_oauth', 'LINE', 'linkLine'],
   ['farcaster', 'Farcaster', 'linkFarcaster'], ['telegram', 'Telegram', 'linkTelegram'],
 ];
 
