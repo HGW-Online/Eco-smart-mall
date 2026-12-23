@@ -26,3 +26,26 @@ export function checkTransfer({ to, amount, balance, self }) {
   if (value > balance) throw new Error('الرصيد غير كافٍ');
   return { to: recipient, value };
 }
+
+// شرح رموز أخطاء Privy التي يمكن للمستخدم أن يتصرف حيالها.
+const ERRORS = {
+  allowlist_rejected: 'هذا الحساب غير مضاف إلى قائمة السماح في Privy. ادخل ببريد مضاف إليها.',
+  linked_to_another_user: 'هذا الحساب أو هذه المحفظة مرتبطة بمستخدم آخر في التطبيق.',
+  cannot_link_more_of_type: 'لا يمكن ربط حساب آخر من هذا النوع.',
+  disallowed_login_method: 'هذه الطريقة غير مفعلة في لوحة Privy.',
+  exited_auth_flow: 'أُغلقت النافذة قبل إتمام الدخول.',
+  exited_link_flow: 'أُغلقت النافذة قبل إتمام الربط.',
+  generic_connect_wallet_error: 'لم تتصل المحفظة. تأكد أن تطبيقها مثبت وأنك وافقت على الطلب داخله، ثم أعد المحاولة.',
+  unknown_connect_wallet_error: 'لم تتصل المحفظة. تأكد أن تطبيقها مثبت وأنك وافقت على الطلب داخله، ثم أعد المحاولة.',
+  unable_to_sign: 'لم يكتمل توقيع رسالة إثبات الملكية في المحفظة.',
+  captcha_failure: 'لم ينجح فحص «هل أنت إنسان». أوقف مانع الإعلانات أو VPN ثم أعد المحاولة.',
+  captcha_timeout: 'انتهت مهلة فحص «هل أنت إنسان». أوقف مانع الإعلانات أو VPN ثم أعد المحاولة.',
+  invalid_captcha: 'لم ينجح فحص «هل أنت إنسان». أعد تحميل الصفحة ثم حاول مجدداً.',
+  client_request_timeout: 'انتهت مهلة الاتصال. تأكد من الإنترنت ثم أعد المحاولة.',
+  too_many_requests: 'محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.',
+  invalid_credentials: 'الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً.',
+  embedded_wallet_already_exists: 'محفظتك موجودة لكنها لم تُحمّل. أعد تحميل الصفحة.',
+};
+
+export const explainError = (code) =>
+  (Object.hasOwn(ERRORS, code) ? ERRORS[code] : 'حدث خطأ غير متوقع. صوّر هذه الرسالة وأرسلها.');

@@ -1,12 +1,68 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { usePrivy, useWallets, useImportWallet, useLinkAccount, useLogin, toViemAccount } from '@privy-io/react-auth';
+import { usePrivy, useWallets, useImportWallet, useLinkAccount, useLogin, useCreateWallet, toViemAccount } from '@privy-io/react-auth';
 import { createSmartWalletClient, alchemyWalletTransport } from '@alchemy/wallet-apis';
 import { baseSepolia } from 'viem/chains';
-import { checkTransfer, fromWei } from './logic.js';
+import { checkTransfer, explainError, fromWei } from './logic.js';
 import { getBalance, getHistory } from './chain.js';
 
 const EXPLORER = 'https://sepolia.basescan.org';
 const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '—');
+
+// يصبح true إذا بقي الانتظار أطول من المهلة، حتى لا تبقى الصفحة معلقة بلا تفسير.
+function useSlow(waiting, ms = 15000) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!waiting) return undefined;
+    const timer = setTimeout(() => setSlow(true), ms);
+    return () => clearTimeout(timer);
+  }, [waiting, ms]);
+  return slow;
+}
+
+const Reload = () => <button className="secondary" onClick={() => window.location.reload()}>إعادة تحميل الصفحة</button>;
+
+function ErrorNote({ prefix, code }) {
+  return (
+    <p role="alert">{prefix} {explainError(code)} <span className="hint">رمز الخطأ: <bdi dir="ltr">{code}</bdi></span></p>
+  );
+}
+
+function Loading() {
+  const slow = useSlow(true);
+  return (
+    <section>
+      <p>جارٍ التحميل…</p>
+      {slow && <><p role="alert">تأخر الاتصال بخدمة الدخول. تأكد من الإنترنت وأوقف مانع الإعلانات أو VPN، ثم أعد التحميل.</p><Reload /></>}
+    </section>
+  );
+}
+
+// تظهر إذا دخل المستخدم ولم تصل محفظته بعد، وتتيح إنشاءها يدوياً بدل الانتظار بلا نهاية.
+function PreparingWallet() {
+  const slow = useSlow(true);
+  const { createWallet } = useCreateWallet();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function create() {
+    setBusy(true); setError('');
+    try { await createWallet(); }
+    catch (e) { setError(String(e?.privyErrorCode ?? e?.code ?? 'unknown_embedded_wallet_error')); }
+    finally { setBusy(false); }
+  }
+  return (
+    <section>
+      <p>جارٍ تجهيز المحفظة…</p>
+      {slow && (
+        <>
+          <p role="alert">تأخر تجهيز المحفظة. أعد تحميل الصفحة أولاً، وإن تكرر ذلك فاضغط «إنشاء المحفظة».</p>
+          <div className="row"><Reload /><button disabled={busy} onClick={create}>إنشاء المحفظة</button></div>
+        </>
+      )}
+      {error && <ErrorNote prefix="تعذر إنشاء المحفظة." code={error} />}
+    </section>
+  );
+}
 
 export default function App({ config }) {
   const { ready, authenticated, logout, exportWallet } = usePrivy();
@@ -28,13 +84,13 @@ export default function App({ config }) {
         <h1>HGW Smart Wallet</h1>
         <span className="badge">شبكة تجريبية · Base Sepolia</span>
       </header>
-      {!ready ? <p>جارٍ التحميل…</p>
+      {!ready ? <Loading />
         : !authenticated ? (
           <section>
             <p>ادخل بالبريد أو الجوال أو محفظة خارجية أو أحد حساباتك الاجتماعية. تُنشأ محفظتك عند أول دخول.</p>
             <button onClick={() => { setLoginError(''); login(); }}>تسجيل الدخول</button>
             {loginError && (
-              <p role="alert">تعذر الدخول. رمز الخطأ: <bdi dir="ltr">{loginError}</bdi>. صوّر هذه الرسالة وأرسلها.</p>
+              <ErrorNote prefix="لم يكتمل الدخول." code={loginError} />
             )}
             <p className="hint">إن لم تفتح النافذة أو بقيت الصفحة معلقة، افتح الرابط في Safari مباشرة وبنافذة خاصة.</p>
           </section>
@@ -50,7 +106,7 @@ export default function App({ config }) {
             {wallet
               ? <Wallet key={wallet.address} wallet={wallet} config={config}
                   onExport={() => exportWallet({ address: wallet.address })} />
-              : <p>جارٍ تجهيز المحفظة…</p>}
+              : <PreparingWallet />}
             <LinkedAccounts />
             <ImportKey onImported={setSelected} />
             <button className="secondary" onClick={() => logout()}>تسجيل الخروج</button>
@@ -72,9 +128,10 @@ const LINKS = [
 function LinkedAccounts() {
   const { user } = usePrivy();
   const [note, setNote] = useState('');
+  const [linkError, setLinkError] = useState('');
   const methods = useLinkAccount({
-    onSuccess: () => setNote('تم الربط'),
-    onError: () => setNote('لم يكتمل الربط. قد تكون الطريقة غير مفعلة في Privy، أو الحساب مرتبطاً بمستخدم آخر، أو أُغلقت النافذة.'),
+    onSuccess: () => { setLinkError(''); setNote('تم الربط'); },
+    onError: (code) => { setNote(''); setLinkError(String(code)); },
   });
   // المحافظ التي أنشأها Privy أو استوردها تظهر أعلى الصفحة، فلا نكررها هنا.
   const linked = (user?.linkedAccounts ?? []).filter(
@@ -87,6 +144,7 @@ function LinkedAccounts() {
     <section>
       <h2>حساباتي ومحافظي المرتبطة</h2>
       <p className="hint">اربط بريدك وجوالك وحساباتك ومحافظك بحساب واحد. ربط محفظة خارجية قد يطلب توقيع رسالة لإثبات ملكيتها. لا تُدخل هنا أي كلمات سرية أو مفتاحاً خاصاً.</p>
+      <p className="hint">على الهاتف: ثبّت تطبيق المحفظة أولاً (مثل Zerion)، وبعد الموافقة داخله ارجع إلى هذه الصفحة بنفسك.</p>
       {linked.length === 0 ? <p>لا توجد حسابات مرتبطة بعد.</p> : (
         <ul>
           {linked.map((a) => (
@@ -101,11 +159,12 @@ function LinkedAccounts() {
         {LINKS.map(([type, name, method]) => (
           // يمكن ربط أكثر من محفظة، أما باقي الأنواع فواحد من كل نوع.
           (type === 'wallet' || !linked.some((a) => a.type === type)) && (
-            <button key={type} className="secondary" onClick={() => { setNote(''); methods[method](); }}>ربط {name}</button>
+            <button key={type} className="secondary" onClick={() => { setNote(''); setLinkError(''); methods[method](); }}>ربط {name}</button>
           )
         ))}
       </div>
       <p role="status">{note}</p>
+      {linkError && <ErrorNote prefix="لم يكتمل الربط." code={linkError} />}
     </section>
   );
 }

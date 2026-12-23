@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toWei, fromWei, checkTransfer } from '../src/logic.js';
+import { toWei, fromWei, checkTransfer, explainError } from '../src/logic.js';
 
 const self = '0x' + 'a'.repeat(40);
 const other = '0x' + 'b'.repeat(40);
@@ -20,4 +20,10 @@ test('transfer checks', () => {
   assert.deepEqual(checkTransfer(base), { to: other, value: toWei('0.5') });
   for (const change of [{ to: '0x12' }, { to: '0x' + '0'.repeat(40) }, { to: self }, { amount: '2' }, { balance: null }])
     assert.throws(() => checkTransfer({ ...base, ...change }));
+});
+test('error codes are explained, unknown ones get a fallback', () => {
+  assert.match(explainError('allowlist_rejected'), /قائمة السماح/);
+  const fallback = explainError('something_new');
+  assert.ok(fallback);
+  assert.equal(explainError('toString'), fallback);
 });
