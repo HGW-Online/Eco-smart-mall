@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { usePrivy, useWallets, useImportWallet, useLinkAccount, useLogin, useCreateWallet, toViemAccount } from '@privy-io/react-auth';
+import { usePrivy, useWallets, useImportWallet, useLinkAccount, useLogin, useCreateWallet, useDepositFunds, toViemAccount } from '@privy-io/react-auth';
 import { createSmartWalletClient, alchemyWalletTransport } from '@alchemy/wallet-apis';
 import { baseSepolia } from 'viem/chains';
-import { checkTransfer, explainError, fromWei } from './logic.js';
+import { checkTransfer, explainError, fromWei, testTopUp, topUpNote } from './logic.js';
 import { getBalance, getHistory } from './chain.js';
 
 const EXPLORER = 'https://sepolia.basescan.org';
@@ -107,12 +107,37 @@ export default function App({ config }) {
               ? <Wallet key={wallet.address} wallet={wallet} config={config}
                   onExport={() => exportWallet({ address: wallet.address })} />
               : <PreparingWallet />}
+            {wallet && <TestTopUp key={`top-up-${wallet.address}`} address={wallet.address} />}
             <LinkedAccounts />
             <ImportKey onImported={setSelected} />
             <button className="secondary" onClick={() => logout()}>تسجيل الخروج</button>
           </>
         )}
     </main>
+  );
+}
+
+// تجربة شحن بوضع المزود التجريبي فقط: لا تُسحب أموال ولا يصل رصيد إلى المحفظة.
+function TestTopUp({ address }) {
+  const { depositFunds } = useDepositFunds();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  async function start() {
+    setBusy(true); setNote('');
+    try { setNote(topUpNote(await depositFunds(testTopUp(address)))); }
+    catch (e) {
+      console.error(e);
+      setNote('لم تكتمل التجربة. إن لم تُغلق النافذة بنفسك، فتأكد من تفعيل الدفع بالبطاقة في صفحة Funding في لوحة Privy.');
+    } finally { setBusy(false); }
+  }
+  return (
+    <section>
+      <h2>تجربة الشحن بالبطاقة وApple Pay وGoogle Pay</h2>
+      <p className="hint">وضع تجريبي: لا تُسحب أموال، ولا يتغير رصيد محفظتك. يظهر Apple Pay وGoogle Pay على الأجهزة التي تدعمهما فقط.</p>
+      <p className="hint">لا تُدخل بطاقتك أو وثائقك الحقيقية. استخدم بطاقة الاختبار <bdi dir="ltr">4242 4242 4242 4242</bdi> وأي تاريخ قادم وأي ثلاثة أرقام للرمز.</p>
+      <button disabled={busy} onClick={start}>ابدأ تجربة الشحن</button>
+      <p role="status">{note}</p>
+    </section>
   );
 }
 

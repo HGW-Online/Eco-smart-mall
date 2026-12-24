@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toWei, fromWei, checkTransfer, explainError } from '../src/logic.js';
+import { toWei, fromWei, checkTransfer, explainError, testTopUp, topUpNote } from '../src/logic.js';
 
 const self = '0x' + 'a'.repeat(40);
 const other = '0x' + 'b'.repeat(40);
@@ -26,4 +26,13 @@ test('error codes are explained, unknown ones get a fallback', () => {
   const fallback = explainError('something_new');
   assert.ok(fallback);
   assert.equal(explainError('toString'), fallback);
+});
+test('top-up can only run in the provider sandbox', () => {
+  const options = testTopUp(self);
+  assert.equal(options.fiat.environment, 'sandbox');
+  assert.equal(options.destination.wallet, self);
+  assert.equal(options.crypto, undefined);
+});
+test('a submitted top-up is not reported as confirmed', () => {
+  assert.notEqual(topUpNote({ status: 'submitted' }), topUpNote({ status: 'confirmed' }));
 });

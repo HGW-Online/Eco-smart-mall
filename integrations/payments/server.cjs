@@ -19,7 +19,7 @@ function validateOrder(req,res){const item=req.body?.item;if(typeof item!=="stri
 app.post("/checkout/stripe",async(req,res)=>{
  if(!stripe)return error(res,503,"Stripe sandbox account not connected");
  const order=validateOrder(req,res);if(!order)return;
- try{const session=await stripe.checkout.sessions.create({mode:"payment",payment_method_types:["card"],line_items:[{price_data:{currency:"sek",unit_amount:order.amount,product_data:{name:"HGW test "+order.item}},quantity:1}],success_url:origin+"/checkout-sandbox.html?payment=return",cancel_url:origin+"/checkout-sandbox.html?payment=cancel",metadata:{demo:"true",item:order.item}});return res.json({url:session.url,mode:"test",paid:false})}catch(e){return error(res,502,"Stripe sandbox unavailable")}
+ try{const session=await stripe.checkout.sessions.create({mode:"payment",line_items:[{price_data:{currency:"sek",unit_amount:order.amount,product_data:{name:"HGW test "+order.item}},quantity:1}],success_url:origin+"/checkout-sandbox.html?payment=return",cancel_url:origin+"/checkout-sandbox.html?payment=cancel",metadata:{demo:"true",item:order.item}});return res.json({url:session.url,mode:"test",paid:false})}catch(e){return error(res,502,"Stripe sandbox unavailable")}
 });
 app.post("/checkout/adyen",async(req,res)=>{
  if(!isAdyenTest||!enabled)return error(res,503,"Adyen test merchant not connected");
