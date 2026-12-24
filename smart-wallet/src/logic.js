@@ -49,3 +49,19 @@ const ERRORS = {
 
 export const explainError = (code) =>
   (Object.hasOwn(ERRORS, code) ? ERRORS[code] : 'حدث خطأ غير متوقع. صوّر هذه الرسالة وأرسلها.');
+
+// إعدادات تجربة الشحن. البيئة ثابتة على sandbox عمداً، ولا تُقرأ من متغير حتى لا تتحول إلى دفع حقيقي بالخطأ.
+// الشبكة Base الرئيسية لأن مزود الشحن لا يدعم الشبكات التجريبية حتى في وضع الاختبار.
+export const testTopUp = (wallet) => ({
+  destination: { chain: 'eip155:8453', asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', wallet },
+  fiat: {
+    environment: 'sandbox',
+    source: { assets: ['eur', 'usd'], defaultAsset: 'eur' },
+    defaultAmount: '20',
+    preferredProvider: 'stripe',
+  },
+});
+
+export const topUpNote = ({ status }) => (status === 'confirmed'
+  ? 'نجحت التجربة وأكدها المزود. لم تُسحب أموال ولم يتغير رصيدك.'
+  : 'أُرسل الطلب التجريبي ولم يصل تأكيد المزود بعد. لم تُسحب أموال.');

@@ -12,6 +12,8 @@ Endpoints:
 
 **DO NOT deploy this backend to a public origin as-is.** Production work requires an authenticated admin, CSRF/rate limits, durable order DB, verified Stripe signature using raw request body, Adyen HMAC webhook verification, payment status reconciliation, checkout session order ownership, refund authorization, 2-person approval, test account ownership verification and audit. A browser return URL is never proof of settlement. A Stripe account observed in connector session is in LIVEMODE and not verified as the HGW merchant, so no account operations were run.
 
+Stripe Checkout sessions do not list payment methods, so Stripe shows the ones enabled in the account's sandbox settings: cards, Apple Pay, Google Pay, PayPal and Amazon Pay where the device, currency (SEK) and account allow it. This checkout is for mall products. Do not use it to sell or top up crypto: Amazon Pay prohibits MCC 6051, and Stripe restricts crypto businesses.
+
 Adyen and Stripe do not implicitly activate every global wallet. Availability depends on agreement and merchant geography. No real identity, receipt, refund, bank settlement or KYC test was run.
 
 ### API access gate

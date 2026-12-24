@@ -13,6 +13,14 @@
 - **Privy:** فعّل كل طريقة مذكورة في `loginMethods` (أو احذف من `src/main.jsx` ما لا تريده)، وأضف إلى Allowed origins: `http://localhost:5173` و `https://hgw-online.github.io`.
 - **Alchemy:** قائمة النطاقات تشمل `hgw-online.github.io`. للتجربة المحلية أضف `localhost` مؤقتاً وأزله بعد الانتهاء. تأكد أن Base Sepolia مفعلة.
 
+## تجربة الشحن (Apple Pay وGoogle Pay والبطاقة)
+
+قسم «تجربة الشحن» يعمل بوضع `sandbox` فقط: لا تُسحب أموال ولا يزيد الرصيد.
+
+- فعّل مزود البطاقات في صفحة Funding في لوحة Privy.
+- Apple Pay لا يظهر حتى تعتمد Privy النطاق: راسل support@privy.io واطلب اعتماد `hgw-online.github.io`.
+- Amazon Pay غير متاح لشحن الكريبتو: تمنعه Amazon Pay عن منصات ومحافظ العملات المشفرة (MCC 6051).
+
 ## اختبار حقيقي
 
 ادخل بالبريد، انسخ العنوان، أرسل إليه ETH تجريبياً من faucet، ثم أرسل مبلغاً صغيراً إلى عنوان آخر وتحقق منه في sepolia.basescan.org.
